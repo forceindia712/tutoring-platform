@@ -39,5 +39,20 @@ service cloud.firestore {
       allow read, delete: if isTeacher();
       allow create, update: if false;
     }
+
+    // Analityka wejść ucznia/rodzica: zapisuje wyłącznie serwer (Admin SDK).
+    // Nauczyciel czyta, usuwa i może tylko oznaczać urządzenia (owner, label).
+    match /student_events/{eventId} {
+      allow read, delete: if isTeacher();
+      allow create, update: if false;
+    }
+
+    match /student_devices/{deviceId} {
+      allow read, delete: if isTeacher();
+      allow create: if false;
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['owner', 'label']);
+    }
   }
 }

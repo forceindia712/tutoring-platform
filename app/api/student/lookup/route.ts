@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminFirestore } from "@/lib/firebase/admin";
 import { normalizeName } from "@/lib/names";
+import {
+  recordEvent,
+  resolveDeviceId,
+  setDeviceCookie,
+} from "@/lib/server/analytics";
 
 export async function POST(request: NextRequest) {
   let body: { fullName?: unknown };
@@ -33,14 +38,30 @@ export async function POST(request: NextRequest) {
       .get();
 
     const matches = snapshot.docs.map((item) => ({
+      id: item.id,
       student_access_token: String(item.data().student_access_token ?? ""),
     }));
 
     if (matches.length === 1) {
-      return NextResponse.json({
-        ok: true,
-        redirectTo: `/s/${matches[0].student_access_token}`,
-      });
+      const deviceId = resolveDeviceId(request);
+      try {
+        await recordEvent({
+          request,
+          deviceId,
+          studentId: matches[0].id,
+          role: "student",
+          type: "lookup_login",
+        });
+      } catch (trackError) {
+        console.error("Student lookup tracking error:", trackError);
+      }
+      return setDeviceCookie(
+        NextResponse.json({
+          ok: true,
+          redirectTo: `/s/${matches[0].student_access_token}`,
+        }),
+        deviceId,
+      );
     }
 
     if (matches.length > 1) {

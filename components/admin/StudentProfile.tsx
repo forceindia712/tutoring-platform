@@ -17,6 +17,7 @@ import {
 } from "@/components/StatusFilterChips";
 import { StudentForm } from "@/components/admin/StudentForm";
 import { StudentLink } from "@/components/admin/StudentLink";
+import { StudentActivity } from "@/components/admin/StudentActivity";
 import { StudentInfosManager } from "@/components/admin/StudentInfosManager";
 import { deleteStudent, getStudent, listMeetingsForStudent } from "@/lib/firebase/clientDb";
 import { studentFullName } from "@/lib/admin";
@@ -180,6 +181,10 @@ export function StudentProfile({ studentId }: { studentId: string }) {
 
       <div className="mt-10">
         <StudentInfosManager studentId={student.id} />
+      </div>
+
+      <div className="mt-10">
+        <StudentActivity studentId={student.id} meetings={meetings} />
       </div>
 
       <div className="mt-10">

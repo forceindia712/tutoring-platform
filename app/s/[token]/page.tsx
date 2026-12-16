@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { StudentDashboard } from "@/components/student/StudentDashboard";
+import { ActivityTracker } from "@/components/student/ActivityTracker";
 import { StudentMessage } from "@/components/student/StudentMessage";
 import {
   findStudentByToken,
@@ -75,12 +76,16 @@ export default async function StudentPanelPage({
   }
 
   return (
-    <StudentDashboard
-      studentToken={token}
-      firstName={student.first_name}
-      meetings={meetings}
-      infos={infos}
-      materials={materials}
-    />
+    <>
+      <ActivityTracker token={token} page="dashboard" />
+      <StudentDashboard
+        studentToken={token}
+        firstName={student.first_name}
+        role={student.role}
+        meetings={meetings}
+        infos={infos}
+        materials={materials}
+      />
+    </>
   );
 }

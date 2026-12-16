@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { BackLink, Card, ErrorNote, SuccessNote } from "@/components/ui";
 import { MaterialsManager } from "@/components/admin/MaterialsManager";
 import { MeetingForm } from "@/components/admin/MeetingForm";
+import { MeetingActivity } from "@/components/admin/MeetingActivity";
 import { NotifyCard } from "@/components/admin/NotifyCard";
 import { getMeeting, getStudent } from "@/lib/firebase/clientDb";
 import { studentFullName } from "@/lib/admin";
@@ -166,6 +167,7 @@ export function MeetingEditor({ meetingId }: { meetingId: string }) {
               </p>
             ) : null}
           </Card>
+          <MeetingActivity meetingId={meeting.id} />
           <NotifyCard meetingId={meeting.id} student={fullStudent} />
         </aside>
       </div>

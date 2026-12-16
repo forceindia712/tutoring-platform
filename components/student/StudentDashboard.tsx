@@ -17,6 +17,7 @@ import type { Material, Meeting, StudentInfo } from "@/lib/types";
 type StudentDashboardProps = {
   studentToken: string;
   firstName: string;
+  role?: "student" | "parent";
   meetings: Meeting[];
   infos: StudentInfo[];
   materials: Material[];
@@ -32,6 +33,7 @@ function normalizeSearchText(value: string): string {
 export function StudentDashboard({
   studentToken,
   firstName,
+  role = "student",
   meetings,
   infos,
   materials,
@@ -111,7 +113,7 @@ export function StudentDashboard({
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:py-14">
       <h1 className="text-2xl font-semibold tracking-tight text-zinc-900">
-        Cześć, {firstName} 👋
+        {role === "parent" ? `Panel rodzica · ${firstName}` : `Cześć, ${firstName} 👋`}
       </h1>
 
       {infos.length > 0 ? (
@@ -130,7 +132,7 @@ export function StudentDashboard({
                 ) : null}
                 {info.url ? (
                   <a
-                    href={info.url}
+                    href={`/s/${studentToken}/go/info/${info.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-3 inline-flex text-sm font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:decoration-zinc-900"

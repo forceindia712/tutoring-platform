@@ -186,6 +186,18 @@ W widoku spotkania nauczyciela (karta „Powiadomienia”) są przyciski wysyłk
 - Endpoint: `POST /api/meetings/[id]/notify` (wymaga tokenu Firebase nauczyciela).
 - Status „przyjęty” oznacza tylko, że serwer pocztowy przyjął wiadomość, a nie że dotarła.
 
+## Analityka aktywności (tylko dla nauczyciela)
+
+Aplikacja zapisuje, jak uczeń i rodzic korzystają z panelu. Dane widzisz w profilu ucznia (zakładka „Aktywność”) i w widoku spotkania (karta „Aktywność”). Uczeń ani rodzic ich nie widzą.
+
+- **Osobne linki:** uczeń ma `/s/[token]`, rodzic własny link z innym tokenem (`parent_access_token`). Powiadomienia do rodzica używają jego linku. Dla starszych uczniów utwórz link przyciskiem „Utwórz link rodzica” (przy wysyłce powiadomienia do rodzica tworzy się sam).
+- **Zdarzenia (`student_events`):** wejście na listę spotkań i na stronę spotkania (z czasem oglądania), logowanie przez imię i nazwisko, kliknięcie „Dołącz do spotkania”, otwarcie materiału, pracy domowej i linku informacyjnego. Zewnętrzne linki idą przez `/s/[token]/go/...` (zwykły redirect 302).
+- **Urządzenia (`student_devices`):** losowy identyfikator w ciasteczku `zl_did` (1 rok), przeglądarka, system, typ/model, ekran, strefa, język, miasto z nagłówków Vercel i zahaszowany adres IP. Oznaczasz urządzenia jako ucznia, rodzica, własne (test) lub inne; wejście z urządzenia oznaczonego jako rodzic przez link ucznia (i odwrotnie) jest wyróżnione.
+- **Ograniczenia:** widać urządzenie, nie osobę. Wspólny tablet w domu będzie nie do odróżnienia, a po wyczyszczeniu ciasteczek urządzenie pojawi się jako nowe (panel podpowiada „wygląda jak…”). Kliknięcie „Dołącz” nie potwierdza obecności na spotkaniu.
+- **Retencja 120 dni:** w Firestore → TTL dodaj politykę na polu `expire_at` dla kolekcji `student_events` i `student_devices`.
+- Opcjonalnie ustaw `ANALYTICS_SALT` (losowy ciąg do haszowania IP) i opublikuj zaktualizowane `firestore.rules`.
+- Uczniów i rodziców warto poinformować, że zapisujemy typ urządzenia i godziny wejść.
+
 ## 7. Deployment na Vercel
 
 1. Wrzuć projekt na GitHub.

@@ -3,6 +3,7 @@ import "server-only";
 import { getAdminFirestore } from "@/lib/firebase/admin";
 import { hydrateFromFirestore } from "@/lib/firebase/convert";
 import { studentFullName } from "@/lib/admin";
+import { generateAccessToken } from "@/lib/token";
 import { normalizePolishPhone } from "@/lib/notifications/phone";
 import {
   buildEmail,
@@ -86,6 +87,14 @@ export async function prepareNotification(
   if (!studentSnap.exists) return null;
   const student = hydrateFromFirestore<Student>(studentSnap);
 
+  // Rodzic dostaje własny link (osobny token), żeby było widać, kto go otworzył.
+  let parentToken = student.parent_access_token ?? null;
+  if (audience === "parent" && !parentToken) {
+    parentToken = generateAccessToken();
+    await studentSnap.ref.update({ parent_access_token: parentToken });
+    student.parent_access_token = parentToken;
+  }
+
   const materialsSnap = await db
     .collection("materials")
     .where("meeting_id", "==", meetingId)
@@ -95,7 +104,12 @@ export async function prepareNotification(
   );
 
   const homework = homeworkFromMaterials(materials);
-  const link = `${baseUrl}/s/${student.student_access_token}/meeting/${meeting.id}`;
+  const accessToken =
+    audience === "parent" && parentToken
+      ? parentToken
+      : student.student_access_token;
+  const src = channel === "email" ? "email" : "sms";
+  const link = `${baseUrl}/s/${accessToken}/meeting/${meeting.id}?src=${src}`;
   const ctx: MessageContext = {
     audience,
     studentFirstName: student.first_name,

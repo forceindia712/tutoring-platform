@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ActivityTracker } from "@/components/student/ActivityTracker";
 import { MeetingDetails } from "@/components/student/MeetingDetails";
 import { StudentMessage } from "@/components/student/StudentMessage";
 import {
@@ -71,10 +72,13 @@ export default async function StudentMeetingPage({
   }
 
   return (
-    <MeetingDetails
-      studentToken={token}
-      meeting={meeting}
-      materials={materials}
-    />
+    <>
+      <ActivityTracker token={token} page="meeting" meetingId={meeting.id} />
+      <MeetingDetails
+        studentToken={token}
+        meeting={meeting}
+        materials={materials}
+      />
+    </>
   );
 }

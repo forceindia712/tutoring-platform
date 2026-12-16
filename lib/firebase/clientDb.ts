@@ -7,7 +7,9 @@ import {
   getDoc,
   getDocs,
   query,
+  limit,
   serverTimestamp,
+  Timestamp,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -22,6 +24,8 @@ import type {
   NotificationAttempt,
   NotificationState,
   Student,
+  StudentDevice,
+  StudentEvent,
   StudentInfo,
 } from "@/lib/types";
 
@@ -56,6 +60,7 @@ export async function getStudent(studentId: string): Promise<Student | null> {
 
 export async function createStudent(input: StudentInput): Promise<Student> {
   const accessToken = generateAccessToken();
+  const parentToken = generateAccessToken();
   const createdRef = await addDoc(collection(db(), "students"), {
     first_name: input.first_name,
     last_name: input.last_name,
@@ -66,6 +71,7 @@ export async function createStudent(input: StudentInput): Promise<Student> {
     parent_phone: input.parent_phone,
     notes: input.notes,
     student_access_token: accessToken,
+    parent_access_token: parentToken,
     search_name: normalizedFullName(input.first_name, input.last_name),
     created_at: serverTimestamp(),
   });
@@ -73,6 +79,7 @@ export async function createStudent(input: StudentInput): Promise<Student> {
     id: createdRef.id,
     ...input,
     student_access_token: accessToken,
+    parent_access_token: parentToken,
     created_at: new Date().toISOString(),
   };
 }
@@ -112,7 +119,11 @@ export async function deleteStudent(studentId: string): Promise<void> {
     for (const materialSnapshot of materialsSnapshot.docs) {
       await deleteDoc(doc(db(), "materials", materialSnapshot.id));
     }
-    for (const name of ["notification_states", "notification_attempts"]) {
+    for (const name of [
+      "notification_states",
+      "notification_attempts",
+      "student_events",
+    ]) {
       const logs = await getDocs(
         query(
           collection(db(), name),
@@ -136,7 +147,94 @@ export async function deleteStudent(studentId: string): Promise<void> {
     await deleteDoc(doc(db(), "student_infos", infoSnapshot.id));
   }
 
+  for (const name of ["student_events", "student_devices"]) {
+    const logs = await getDocs(
+      query(collection(db(), name), where("student_id", "==", studentId)),
+    );
+    for (const log of logs.docs) {
+      await deleteDoc(doc(db(), name, log.id));
+    }
+  }
+
   await deleteDoc(doc(db(), "students", studentId));
+}
+
+// Uczniowie sprzed wprowadzenia linku rodzica nie mają parent_access_token.
+export async function ensureParentToken(studentId: string): Promise<string> {
+  const token = generateAccessToken();
+  await updateDoc(doc(db(), "students", studentId), {
+    parent_access_token: token,
+  });
+  return token;
+}
+
+// ----- Analityka (tylko odczyt przez nauczyciela) -----
+
+// Zastępuje TTL Firestore: usuwa logi po terminie `expire_at` (120 dni).
+// Wywoływane przy otwarciu zakładki „Aktywność”; błędy są ignorowane.
+export async function purgeExpiredAnalytics(): Promise<void> {
+  const now = Timestamp.now();
+  for (const name of ["student_events", "student_devices"]) {
+    const expired = await getDocs(
+      query(
+        collection(db(), name),
+        where("expire_at", "<", now),
+        limit(200),
+      ),
+    );
+    for (const item of expired.docs) {
+      await deleteDoc(doc(db(), name, item.id));
+    }
+  }
+}
+
+export async function listStudentEvents(
+  studentId: string,
+): Promise<StudentEvent[]> {
+  const snapshot = await getDocs(
+    query(
+      collection(db(), "student_events"),
+      where("student_id", "==", studentId),
+    ),
+  );
+  return snapshot.docs
+    .map((item) => hydrate<StudentEvent>(item))
+    .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
+}
+
+export async function listMeetingEvents(
+  meetingId: string,
+): Promise<StudentEvent[]> {
+  const snapshot = await getDocs(
+    query(
+      collection(db(), "student_events"),
+      where("meeting_id", "==", meetingId),
+    ),
+  );
+  return snapshot.docs
+    .map((item) => hydrate<StudentEvent>(item))
+    .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
+}
+
+export async function listStudentDevices(
+  studentId: string,
+): Promise<StudentDevice[]> {
+  const snapshot = await getDocs(
+    query(
+      collection(db(), "student_devices"),
+      where("student_id", "==", studentId),
+    ),
+  );
+  return snapshot.docs
+    .map((item) => hydrate<StudentDevice>(item))
+    .sort((a, b) => (a.first_seen ?? "").localeCompare(b.first_seen ?? ""));
+}
+
+export async function updateStudentDevice(
+  deviceDocId: string,
+  input: Pick<StudentDevice, "owner" | "label">,
+): Promise<void> {
+  await updateDoc(doc(db(), "student_devices", deviceDocId), input);
 }
 
 export async function listStudentSummaries(): Promise<

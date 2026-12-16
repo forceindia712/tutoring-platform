@@ -6,13 +6,16 @@ import type { Material } from "@/lib/types";
 type MaterialCardProps = {
   material: Material;
   index: number;
+  studentToken: string;
 };
 
-function actionForMaterial(material: Material) {
+function actionForMaterial(material: Material, studentToken: string) {
+  // Linki idą przez serwer, żeby nauczyciel widział, co zostało otwarte.
+  const href = `/s/${studentToken}/go/material/${material.id}`;
   if (material.type === "link" && material.url) {
     return (
       <a
-        href={material.url}
+        href={href}
         target="_blank"
         rel="noopener noreferrer"
         className="font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:decoration-zinc-900"
@@ -25,7 +28,7 @@ function actionForMaterial(material: Material) {
   if (material.type === "homework" && material.url) {
     return (
       <a
-        href={material.url}
+        href={href}
         target="_blank"
         rel="noopener noreferrer"
         className="font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:decoration-zinc-900"
@@ -39,7 +42,7 @@ function actionForMaterial(material: Material) {
     if (material.url) {
       return (
         <a
-          href={material.url}
+          href={href}
           target="_blank"
           rel="noopener noreferrer"
           className="font-medium text-zinc-900 underline decoration-zinc-300 underline-offset-4 hover:decoration-zinc-900"
@@ -54,7 +57,11 @@ function actionForMaterial(material: Material) {
   return null;
 }
 
-export function MaterialCard({ material, index }: MaterialCardProps) {
+export function MaterialCard({
+  material,
+  index,
+  studentToken,
+}: MaterialCardProps) {
   const showContent =
     material.type === "text" ||
     material.type === "assignment" ||
@@ -95,8 +102,10 @@ export function MaterialCard({ material, index }: MaterialCardProps) {
           ) : null}
         </div>
 
-        {actionForMaterial(material) ? (
-          <div className="shrink-0 sm:pt-6">{actionForMaterial(material)}</div>
+        {actionForMaterial(material, studentToken) ? (
+          <div className="shrink-0 sm:pt-6">
+            {actionForMaterial(material, studentToken)}
+          </div>
         ) : null}
       </div>
     </Card>

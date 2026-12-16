@@ -39,7 +39,7 @@ export function MeetingCard({
       <div className="flex flex-wrap items-center gap-2">
         {meeting.meeting_url ? (
           <a
-            href={meeting.meeting_url}
+            href={`/s/${studentToken}/go/meeting/${meeting.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className={buttonClassName("secondary", "sm")}

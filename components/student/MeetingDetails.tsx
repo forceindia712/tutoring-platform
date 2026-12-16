@@ -29,7 +29,7 @@ export function MeetingDetails({
         </div>
         {meeting.meeting_url ? (
           <a
-            href={meeting.meeting_url}
+            href={`/s/${studentToken}/go/meeting/${meeting.id}`}
             target="_blank"
             rel="noopener noreferrer"
             className={buttonClassName("primary", "md")}
@@ -88,7 +88,11 @@ export function MeetingDetails({
             <ol className="mt-3 space-y-3">
               {materials.map((material, index) => (
                 <li key={material.id}>
-                  <MaterialCard material={material} index={index + 1} />
+                  <MaterialCard
+                    material={material}
+                    index={index + 1}
+                    studentToken={studentToken}
+                  />
                 </li>
               ))}
             </ol>
